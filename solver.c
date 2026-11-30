@@ -1,8 +1,10 @@
 /*
- * solver.c - Starter for Cache Lab Bonus.
+ * solver.c - Cache Lab Bonus.
  * solve() is called once per mystery cache. See solver.h and README.md.
  */
 #include "solver.h"
+
+/* Return whether all count distinct blocks survived the initial fill. */
 static int all_resident(uint32_t stride, int count)
 {
     cache_flush();
@@ -41,6 +43,7 @@ static int classify_policy(uint32_t stride, int E)
         lru = lru && (hit == (probe == 0));
         fifo = fifo && (hit == (probe == 1));
     }
+
     if (lru)
         return POLICY_LRU;
     if (fifo)
