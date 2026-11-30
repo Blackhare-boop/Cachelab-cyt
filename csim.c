@@ -58,8 +58,50 @@ static void usage(const char *prog)
  */
 static void access_cache(uint64_t addr)
 {
-    (void)addr;
-    (void)tick;
+    uint64_t set_index = (addr >> b) & (((uint64_t)1 << s) - 1);
+    uint64_t tag = addr >> (b + s);
+
+    line_t *set = &cache[set_index * E];
+
+    int hit_index = -1;
+    int empty_index = -1;
+    int lru_index = 0;
+
+    for (int i = 0; i < E; i++) {
+        if (set[i].valid) {
+            if (set[i].tag == tag) {
+                hit_index = i; // 命中！
+                break;
+            }
+            if (set[i].last_used < set[lru_index].last_used) {
+                lru_index = i;
+            }
+        } else {
+            if (empty_index == -1) {
+                empty_index = i; // 记录第一个空行
+            }
+        }
+    }
+    if (hit_index != -1) {
+        hits++;
+        set[hit_index].last_used = ++tick;
+        if (verbose) printf(" hit");
+    } else {
+        misses++;
+        int target_index;
+
+        if (empty_index != -1) {
+            target_index = empty_index;
+            if (verbose) printf(" miss");
+        } else {
+            evictions++;
+            target_index = lru_index;
+            if (verbose) printf(" miss eviction");
+        }
+        set[target_index].valid = 1;
+        set[target_index].tag = tag;
+        set[target_index].last_used = ++tick;
+    }
 }
 
 /* replay - run every data access in the trace through the cache */
