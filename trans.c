@@ -22,19 +22,6 @@ int is_transpose(int M, int N, int A[N][M], int B[M][N]);
 char transpose_submit_desc[] = "Transpose submission";
 void transpose_submit(int M, int N, int A[N][M], int B[M][N])
 {
-}
-
-/*
- * You can define additional transpose functions below. We've defined
- * a simple one below to help you get started.
- */
-
-/*
- * trans - A simple baseline transpose function, not optimized for the cache.
- */
-char trans_desc[] = "Simple row-wise scan transpose";
-void transpose_submit(int M, int N, int A[N][M], int B[M][N])
-{
     if ((M == 32 && N == 32) || (M == 64 && N == 64)) {
         int t0, t1, t2, t3, t4, t5, t6, t7;
 
@@ -88,6 +75,7 @@ void transpose_submit(int M, int N, int A[N][M], int B[M][N])
                         B[c][r] = A[r][c];
     }
 }
+
 /*
  * You can define additional transpose functions below. We've defined
  * a simple one below to help you get started.
@@ -145,4 +133,3 @@ int is_transpose(int M, int N, int A[N][M], int B[M][N])
     }
     return 1;
 }
-
