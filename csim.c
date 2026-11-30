@@ -49,7 +49,7 @@ static void usage(const char *prog)
 }
 
 /*
- * TODO: Simulate one data access at addr.
+ * Simulate one data access at addr.
  * Extract the set index and tag, then update the cache state and counters
  * for a hit, a miss, or a miss with an LRU eviction. An eviction also counts
  * as a miss. Handle s == 0 and s + b == 64 without shifting by 64 bits.
@@ -58,50 +58,40 @@ static void usage(const char *prog)
  */
 static void access_cache(uint64_t addr)
 {
-    uint64_t set_index = (addr >> b) & (((uint64_t)1 << s) - 1);
-    uint64_t tag = addr >> (b + s);
+    uint64_t block = b == 64 ? 0 : addr >> b;
+    uint64_t index = block & ((UINT64_C(1) << s) - 1);
+    uint64_t tag = block >> s;
+    line_t *set = cache + (size_t)index * E;
+    line_t *empty = NULL;
+    line_t *oldest = NULL;
 
-    line_t *set = &cache[set_index * E];
-
-    int hit_index = -1;
-    int empty_index = -1;
-    int lru_index = 0;
-
-    for (int i = 0; i < E; i++) {
-        if (set[i].valid) {
-            if (set[i].tag == tag) {
-                hit_index = i; // 命中！
-                break;
-            }
-            if (set[i].last_used < set[lru_index].last_used) {
-                lru_index = i;
-            }
-        } else {
-            if (empty_index == -1) {
-                empty_index = i; // 记录第一个空行
-            }
+    ++tick;
+    for (int i = 0; i < E; ++i) {
+        line_t *line = &set[i];
+        if (!line->valid) {
+            if (empty == NULL)
+                empty = line;
+        } else if (line->tag == tag) {
+            ++hits;
+            line->last_used = tick;
+            if (verbose)
+                printf(" hit");
+            return;
+        } else if (oldest == NULL || line->last_used < oldest->last_used) {
+            oldest = line;
         }
     }
-    if (hit_index != -1) {
-        hits++;
-        set[hit_index].last_used = ++tick;
-        if (verbose) printf(" hit");
-    } else {
-        misses++;
-        int target_index;
 
-        if (empty_index != -1) {
-            target_index = empty_index;
-            if (verbose) printf(" miss");
-        } else {
-            evictions++;
-            target_index = lru_index;
-            if (verbose) printf(" miss eviction");
-        }
-        set[target_index].valid = 1;
-        set[target_index].tag = tag;
-        set[target_index].last_used = ++tick;
+    ++misses;
+    if (empty == NULL) {
+        ++evictions;
+        empty = oldest;
+        if (verbose)
+            printf(" miss eviction");
+    } else if (verbose) {
+        printf(" miss");
     }
+    *empty = (line_t){1, tag, tick};
 }
 
 /* replay - run every data access in the trace through the cache */
